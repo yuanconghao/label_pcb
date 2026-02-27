@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/models:/app/models   # SAM checkpoint 挂载
+    environment:
+      - SAM_MODEL_TYPE=vit_b           # 开发用 vit_b (小)，生产用 vit_h
+      - SAM_CHECKPOINT=/app/models/sam_vit_b_01ec64.pth
+      - LAMA_ENABLED=true
+      - SD_ENABLED=false               # 需要 GPU 时改为 true
+    restart: unless-stopped
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    depends_on:
+      - backend
+    restart: unless-stopped
